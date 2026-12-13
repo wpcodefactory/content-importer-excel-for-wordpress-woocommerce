@@ -5,7 +5,7 @@
 /.gitattributes export-ignore
 /.distignore export-ignore
 /.idea/ export-ignore
-/README.md export-ignore
+README.md export-ignore
 /git-tag.sh export-ignore
 
 # Composer: composer.json ships (it lists the bundled libraries), the lock file and the build script do not.
