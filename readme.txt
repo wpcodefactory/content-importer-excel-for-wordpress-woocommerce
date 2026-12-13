@@ -3,7 +3,7 @@ Contributors: wpcodefactory, anbinder, karzin, omardabbas
 Tags: excel import, woocommerce import, product import, csv import, bulk edit
 Requires at least: 5.3
 Requires PHP: 8.1
-Tested up to: 7.1
+Tested up to: 7.2
 Stable tag: 7.0.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -72,7 +72,17 @@ In a closed folder in your uploads directory, with a random name, until the impo
 
 == External services ==
 
-This plugin can use WPFactory AI (https://ai.wpfactory.com), a service by WPFactory, for its AI features, paid with WPFactory credits. Nothing is sent until a site administrator connects the site on the AI Credits screen with an email address and a 6-digit code sent to it. When connecting, the site address and that email address are sent. After that, the text of each AI request the plugin makes is sent when a user starts it; WPFactory AI passes it to Anthropic, its AI provider, to produce the answer. WPFactory AI keeps only numbers about each request (tokens, credits, time), never its content. Terms: https://wpfactory.com/terms-conditions/#wpfactory-ai Privacy: https://wpfactory.com/privacy-policy/#wpfactory-ai
+= WPFactory AI (optional) =
+
+This plugin can use WPFactory AI (https://ai.wpfactory.com), a service by WPFactory, for its AI features, paid with WPFactory credits. Nothing is sent until a site administrator connects the site on the AI Credits screen with an email address and a 6-digit code sent to it. When connecting, the site address and that email address are sent. After that, the text of each AI request the plugin makes is sent when a user starts it; WPFactory AI passes it to Anthropic, its AI provider, to produce the answer. WPFactory AI keeps only numbers about each request (tokens, credits, time), never its content.
+
+While the site is connected, the plugin's admin screens also ask WPFactory AI for the credit balance, usage numbers and credit packs, and WPFactory AI can check the connection by calling the site's REST address /wp-json/wpfactory-ai/v1/site-check with a one-time code; the site answers with a proof made from its connection key, never the key itself. Buying credits opens a checkout page on Stripe. Disconnecting on the AI Credits screen stops all of this.
+
+Terms: https://wpfactory.com/terms-conditions/#wpfactory-ai Privacy: https://wpfactory.com/privacy-policy/#wpfactory-ai
+
+= WordPress.org =
+
+The WPFactory > My Plugins page shows plugin icons from WordPress.org (ps.w.org). When an administrator clicks Install there, WordPress's own plugin installer gets that plugin from WordPress.org. Privacy: https://wordpress.org/about/privacy/
 
 == Screenshots ==
 

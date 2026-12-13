@@ -6,6 +6,8 @@
  * Version: 7.0.1
  * Author: WPFactory
  * Author URI: https://wpfactory.com
+ * Requires at least: 5.3
+ * Requires PHP: 8.1
  * WC requires at least: 2.2
  * WC tested up to: 11.3
  * License: GPLv2 or later
