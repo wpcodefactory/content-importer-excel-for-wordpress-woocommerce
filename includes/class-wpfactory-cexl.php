@@ -56,9 +56,6 @@ final class WPFactory_CEXL {
 	 */
 	function __construct() {
 
-		// Set up localisation
-		add_action( 'init', array( $this, 'localize' ) );
-
 		// Declare compatibility with custom order tables for WooCommerce
 		if ( function_exists( 'WC' ) ) {
 			add_action( 'before_woocommerce_init', array( $this, 'wc_declare_compatibility' ) );
@@ -68,21 +65,6 @@ final class WPFactory_CEXL {
 		if ( is_admin() ) {
 			$this->admin();
 		}
-
-	}
-
-	/**
-	 * localize.
-	 *
-	 * @version 5.0.0
-	 * @since   5.0.0
-	 */
-	function localize() {
-		load_plugin_textdomain(
-			'content-excel-importer',
-			false,
-			dirname( plugin_basename( WPFACTORY_CEXL_FILE ) ) . '/langs/'
-		);
 
 	}
 
@@ -141,13 +123,13 @@ final class WPFactory_CEXL {
 	function action_links( $links ) {
 		$custom_links = array();
 
-		$custom_links[] = '<a href="' . admin_url( 'admin.php?page=content-excel-importer' ) . '">' .
-			__( 'Settings', 'content-excel-importer' ) .
+		$custom_links[] = '<a href="' . esc_url( admin_url( 'admin.php?page=content-excel-importer' ) ) . '">' .
+			esc_html__( 'Settings', 'content-excel-importer' ) .
 		'</a>';
 
 		$pro_url = 'https://wpfactory.com/item/content-importer-for-wordpress-woocommerce-with-excel/';
-		$custom_links[] = '<a target="_blank" style="font-weight: bold; color: green;" href="' . $pro_url . '">' .
-			__( 'Go Pro', 'content-excel-importer' ) .
+		$custom_links[] = '<a target="_blank" style="font-weight: bold; color: green;" href="' . esc_url( $pro_url ) . '">' .
+			esc_html__( 'Go Pro', 'content-excel-importer' ) .
 		'</a>';
 
 		return array_merge( $custom_links, $links );
