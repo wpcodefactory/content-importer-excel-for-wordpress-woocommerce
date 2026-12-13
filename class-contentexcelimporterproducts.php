@@ -9,13 +9,7 @@ defined( 'ABSPATH' ) || exit;
 
 /** this file contains the class that handles import of content **/
 
-if ( ! class_exists( 'PhpOffice\PhpSpreadsheet\IOFactory' ) ) {
-	include plugin_dir_path( __FILE__ ) . '/Classes/autoload.php';
-}
-use PhpOffice\PhpSpreadsheet\Helper\Sample;
-use PhpOffice\PhpSpreadsheet\IOFactory;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use WPFactory\CEXL\Vendor\PhpOffice\PhpSpreadsheet\IOFactory;
 
 class ContentExcelImporterProducts extends ContentExcelImporterQuery {
 	/** this class handles import of content **/

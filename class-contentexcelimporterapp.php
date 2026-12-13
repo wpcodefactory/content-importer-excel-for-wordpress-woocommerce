@@ -338,10 +338,7 @@ class ContentExcelImporterApp {
 	 * @return array Rows keyed by row number, then column letter.
 	 */
 	public static function read_sheet( $path, $extension ) {
-		if ( ! class_exists( 'PhpOffice\PhpSpreadsheet\IOFactory' ) ) {
-			include plugin_dir_path( __FILE__ ) . '/Classes/autoload.php';
-		}
-		$reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReader( self::READERS[ $extension ] );
+		$reader = \WPFactory\CEXL\Vendor\PhpOffice\PhpSpreadsheet\IOFactory::createReader( self::READERS[ $extension ] );
 		return $reader->load( $path )->getActiveSheet()->toArray( null, true, true, true );
 	}
 

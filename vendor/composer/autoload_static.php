@@ -11,6 +11,45 @@ class ComposerStaticInitWPFactoryCEXL
         'c8d460c769879e4903cad859e3e806fc' => __DIR__ . '/..' . '/wpfactory/wpfactory-cross-selling/src/php/my-plugins/loader.php',
     );
 
+    public static $prefixLengthsPsr4 = array (
+        'W' => 
+        array (
+            'WPFactory\\CEXL\\Vendor\\ZipStream\\' => 32,
+            'WPFactory\\CEXL\\Vendor\\Psr\\SimpleCache\\' => 38,
+            'WPFactory\\CEXL\\Vendor\\PhpOffice\\PhpSpreadsheet\\' => 47,
+            'WPFactory\\CEXL\\Vendor\\Matrix\\' => 29,
+            'WPFactory\\CEXL\\Vendor\\Composer\\Pcre\\' => 36,
+            'WPFactory\\CEXL\\Vendor\\Complex\\' => 30,
+        ),
+    );
+
+    public static $prefixDirsPsr4 = array (
+        'WPFactory\\CEXL\\Vendor\\ZipStream\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/maennchen/zipstream-php/src',
+        ),
+        'WPFactory\\CEXL\\Vendor\\Psr\\SimpleCache\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/psr/simple-cache/src',
+        ),
+        'WPFactory\\CEXL\\Vendor\\PhpOffice\\PhpSpreadsheet\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/phpoffice/phpspreadsheet/src/PhpSpreadsheet',
+        ),
+        'WPFactory\\CEXL\\Vendor\\Matrix\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/markbaker/matrix/classes/src',
+        ),
+        'WPFactory\\CEXL\\Vendor\\Composer\\Pcre\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/composer/pcre/src',
+        ),
+        'WPFactory\\CEXL\\Vendor\\Complex\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/markbaker/complex/classes/src',
+        ),
+    );
+
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
         'WPFactory\\WPFactory_Admin_Menu\\Plugin_Icon' => __DIR__ . '/..' . '/wpfactory/wpfactory-admin-menu/src/php/class-plugin-icon.php',
@@ -37,6 +76,8 @@ class ComposerStaticInitWPFactoryCEXL
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
+            $loader->prefixLengthsPsr4 = ComposerStaticInitWPFactoryCEXL::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitWPFactoryCEXL::$prefixDirsPsr4;
             $loader->classMap = ComposerStaticInitWPFactoryCEXL::$classMap;
 
         }, null, ClassLoader::class);

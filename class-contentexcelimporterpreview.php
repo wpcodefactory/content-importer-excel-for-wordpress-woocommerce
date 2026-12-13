@@ -53,7 +53,7 @@ class ContentExcelImporterPreview {
 		$cache = substr( $file, 0, -5 ) . '.json';
 		$rows  = file_exists( $cache ) ? json_decode( (string) file_get_contents( $cache ), true ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		if ( ! is_array( $rows ) && file_exists( $file ) ) {
-			$rows = \PhpOffice\PhpSpreadsheet\IOFactory::load( $file, 0, array( 'Xlsx', 'Xls', 'Ods', 'Csv' ) )->getActiveSheet()->toArray( null, true, true, true );
+			$rows = \WPFactory\CEXL\Vendor\PhpOffice\PhpSpreadsheet\IOFactory::load( $file, 0, array( 'Xlsx', 'Xls', 'Ods', 'Csv' ) )->getActiveSheet()->toArray( null, true, true, true );
 		}
 		return is_array( $rows ) ? $rows : null;
 	}
