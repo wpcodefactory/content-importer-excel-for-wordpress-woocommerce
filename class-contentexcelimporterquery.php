@@ -9,7 +9,7 @@ defined( 'ABSPATH' ) || exit;
 
 /** This file contains the class that handles queries for the import process. **/
 
-class ContentExcelImporterQuery {
+class ContentExcelImporterQuery { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- plugin prefix ContentExcelImporter, used since 1.0; a rename would break sites and add-ons that call it.
 
 	/** This class handles handles queries for the import process. **/
 	public function selectPostType() {

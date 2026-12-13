@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Saved mappings and automatic column matching.
  */
-class ContentExcelImporterMappings {
+class ContentExcelImporterMappings { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- plugin prefix ContentExcelImporter, used since 1.0; a rename would break sites and add-ons that call it.
 
 	/**
 	 * Option that holds the saved mappings (not autoloaded).

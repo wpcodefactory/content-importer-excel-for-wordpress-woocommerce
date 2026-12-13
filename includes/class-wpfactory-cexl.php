@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 
 if ( ! class_exists( 'WPFactory_CEXL' ) ) :
 
-final class WPFactory_CEXL {
+final class WPFactory_CEXL { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- plugin prefix WPFactory_CEXL.
 
 	/**
 	 * Plugin version.

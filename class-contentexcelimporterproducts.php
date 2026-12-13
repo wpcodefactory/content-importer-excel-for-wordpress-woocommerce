@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 use WPFactory\CEXL\Vendor\PhpOffice\PhpSpreadsheet\IOFactory;
 
-class ContentExcelImporterProducts extends ContentExcelImporterQuery {
+class ContentExcelImporterProducts extends ContentExcelImporterQuery { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- plugin prefix ContentExcelImporter, used since 1.0; a rename would break sites and add-ons that call it.
 	/** this class handles import of content **/
 
 	public $numberOfRows = 1;

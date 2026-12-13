@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Import screen.
  */
-class ContentExcelImporterApp {
+class ContentExcelImporterApp { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- plugin prefix ContentExcelImporter, used since 1.0; a rename would break sites and add-ons that call it.
 
 	/**
 	 * Page slug.

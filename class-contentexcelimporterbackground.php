@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Background imports.
  */
-class ContentExcelImporterBackground {
+class ContentExcelImporterBackground { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- plugin prefix ContentExcelImporter, used since 1.0; a rename would break sites and add-ons that call it.
 
 	/**
 	 * True while the runner imports a row (the import action then returns instead of ending the request).
