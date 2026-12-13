@@ -26,7 +26,7 @@ class ContentExcelImporterAI {
 	 * Hooks.
 	 *
 	 * @param string        $capability Capability that may use the importer.
-	 * @param string        $suffix     AJAX action suffix ('' in free, '_pro' in Pro).
+	 * @param string        $suffix     AJAX action suffix (empty here).
 	 * @param callable|null $fields_for Fields of a post type, in groups (the edition's screen class).
 	 * @param callable|null $rows_for   Rows of an uploaded sheet by token.
 	 */

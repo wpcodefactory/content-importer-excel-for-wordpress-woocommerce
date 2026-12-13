@@ -279,7 +279,7 @@ class ContentExcelImporterBackground {
 	}
 
 	/**
-	 * After each row (Pro notes what Undo needs here).
+	 * After each row (an extending class can add its own step here).
 	 */
 	protected static function after_row() {
 	}

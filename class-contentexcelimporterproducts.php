@@ -197,7 +197,7 @@ public function importProductsDisplay() {
 
 		<?php $this->selectPostTypeForm(); ?>
 
-			<form method="post" id='product_import' class='excel_import' enctype="multipart/form-data" action= "<?php echo esc_url( admin_url( 'admin.php?page=content-excel-importer-pro&tab=main' ) ); ?>">
+			<form method="post" id='product_import' class='excel_import' enctype="multipart/form-data" action= "<?php echo esc_url( admin_url( 'admin.php?page=content-excel-importer&tab=main' ) ); ?>">
 					<table class="form-table">
 						<tr valign="top">
 

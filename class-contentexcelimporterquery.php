@@ -54,7 +54,7 @@ class ContentExcelImporterQuery {
 			print "<form id='selectPostType' action= '" . esc_url( admin_url( 'admin.php?page=content-excel-importer' ) ) . "' method='POST'>";
 
 		} else {
-			print "<form id='selectPostType' action= '" . esc_url( admin_url( 'admin.php?page=content-excel-importer-pro' ) ) . "' method='POST'>";
+			print "<form id='selectPostType' action= '" . esc_url( admin_url( 'admin.php?page=content-excel-importer' ) ) . "' method='POST'>";
 		}
 		?>
 
