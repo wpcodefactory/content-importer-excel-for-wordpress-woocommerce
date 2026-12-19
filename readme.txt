@@ -4,7 +4,7 @@ Tags: excel import, woocommerce import, product import, csv import, bulk edit
 Requires at least: 5.3
 Requires PHP: 8.1
 Tested up to: 7.2
-Stable tag: 7.0.1
+Stable tag: 7.0.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -92,6 +92,14 @@ The WPFactory > My Plugins page shows plugin icons from WordPress.org (ps.w.org)
 4. Result and History: what was created, updated and skipped, with a downloadable report.
 
 == Changelog ==
+
+= 7.0.2 - 19/12/2026 =
+* Tested up to: 7.2.
+* Dev - Bundled libraries in one place: vendor/ from one composer.json, under the plugin's own namespace.
+* Dev - Pro code paths removed from the free import screen; the old upload form posts to the free page.
+* Dev - Import action prefixed; posted fields read through one sanitizer; load_plugin_textdomain() removed.
+* Dev - Requires at least and Requires PHP in the plugin header; every external service listed in the readme.
+* Dev - The plugin zip and the WordPress.org build ship the same files.
 
 = 7.0.1 - 28/11/2026 =
 * Fix - Write with AI writes every text in the store's language (or in the item's own WPML or Polylang language), and keeps product names and SKUs as they are.

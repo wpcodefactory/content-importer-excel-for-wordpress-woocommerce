@@ -3,7 +3,7 @@
  * Plugin Name: Excel Importer for WooCommerce: Products, Posts & Pages with Preview
  * Plugin URI: https://wpfactory.com/item/content-importer-for-wordpress-woocommerce-with-excel/
  * Description: Update products, posts and pages from an Excel sheet: match by SKU or ID, preview every change before it is saved.
- * Version: 7.0.1
+ * Version: 7.0.2
  * Author: WPFactory
  * Author URI: https://wpfactory.com
  * Requires at least: 5.3
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-defined( 'WPFACTORY_CEXL_VERSION' ) || define( 'WPFACTORY_CEXL_VERSION', '7.0.1' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- plugin prefix WPFACTORY_CEXL_.
+defined( 'WPFACTORY_CEXL_VERSION' ) || define( 'WPFACTORY_CEXL_VERSION', '7.0.2' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- plugin prefix WPFACTORY_CEXL_.
 
 defined( 'WPFACTORY_CEXL_FILE' ) || define( 'WPFACTORY_CEXL_FILE', __FILE__ ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- plugin prefix WPFACTORY_CEXL_.
 
