@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Background imports.
  */
-class ContentExcelImporterBackground {
+class ContentExcelImporterBackground { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- plugin prefix ContentExcelImporter, used since 1.0; a rename would break sites and add-ons that call it.
 
 	/**
 	 * True while the runner imports a row (the import action then returns instead of ending the request).
@@ -210,14 +210,14 @@ class ContentExcelImporterBackground {
 		$start = microtime( true );
 		wp_set_current_user( (int) $job['user'] );
 		if ( function_exists( 'set_time_limit' ) ) {
-			@set_time_limit( $seconds + 60 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			@set_time_limit( $seconds + 60 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, Squiz.PHP.DiscouragedFunctions.Discouraged -- a slice runs rows for a set number of seconds; the limit leaves room for the last row.
 		}
 		self::$active = true;
 		try {
 			while ( $job['next'] <= $job['total'] && microtime( true ) - $start < $seconds ) {
 				$row      = (int) $job['next'];
 				$_POST    = array_merge( $job['request'], array( 'start' => (string) $row ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
-				$_REQUEST = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				$_REQUEST = $_POST; // phpcs:ignore WordPress.Security.NonceVerification -- the job's own request, checked when the job started (ajax_start).
 				// Each row starts as it would in a request of its own: no global post left by an earlier row, and fresh
 				// data instead of this request's memory cache (a variable product's list of variations, for example).
 				$GLOBALS['post'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
@@ -279,7 +279,7 @@ class ContentExcelImporterBackground {
 	}
 
 	/**
-	 * After each row (Pro notes what Undo needs here).
+	 * After each row (an extending class can add its own step here).
 	 */
 	protected static function after_row() {
 	}
@@ -389,7 +389,7 @@ class ContentExcelImporterBackground {
 	 */
 	public static function ajax_control() {
 		$job  = self::own_job();
-		$want = isset( $_POST['do'] ) ? sanitize_key( wp_unslash( $_POST['do'] ) ) : '';
+		$want = isset( $_POST['do'] ) ? sanitize_key( wp_unslash( $_POST['do'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in own_job().
 		if ( 'pause' === $want && 'running' === $job['state'] ) {
 			$job['state'] = 'paused';
 		} elseif ( 'resume' === $want && 'paused' === $job['state'] ) {

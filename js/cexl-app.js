@@ -1,8 +1,8 @@
 /**
- * Excel Importer - import screens: start, match columns, preview, importing, result; and the Pro delete preview.
+ * Excel Importer - import screens: start, match columns, preview, importing, result.
  *
- * Talks to the plugin's AJAX actions named in window.cexlApp (localized by PHP). Every row is still imported by the
- * import action, one row per request, with the same fields the old screen sent.
+ * Talks to the plugin's AJAX actions named in window.cexlApp (localized by PHP). Every row is imported by the import
+ * action, one row per request, with the same fields the old screen sent.
  *
  * @author WPFactory
  */
@@ -175,12 +175,6 @@
 			rows += mapRow( letter, header, field, low );
 		} );
 		$q( '#cexl-map-rows' ).html( rows );
-		state.translated = false;
-		$q( 'input[name="cexl_match"]' ).prop( 'disabled', false );
-		$q( 'input[name="cexl_tr_lang"]' ).prop( 'checked', false );
-		banner( $q( '#cexl-tr-msg' ), '', '' );
-		$q( '#cexl-ai-translate' ).prop( 'hidden', ! cfg.translate || ( 'wpml' === cfg.translate.plugin && 'product' !== state.type ) );
-		trCost();
 		$q( '#cexl-map-eyebrow' ).text( fmt( t.stepTwo, state.file_name, state.rows ) );
 		banner( $q( '#cexl-map-msg' ), 'saved' === state.suggestion.source ? 'ok' : '', 'saved' === state.suggestion.source ? t.usedSaved : '' );
 
@@ -197,7 +191,6 @@
 		$q( 'input[name="cexl_match"][value="' + match + '"]' ).prop( 'checked', true );
 		$q( 'input[name="cexl_update"][value="' + ( 'mapped' === cfg.updateDefault ? 'mapped' : 'all' ) + '"]' ).prop( 'checked', true );
 		$q( 'input[name="cexl_missing"][value="create"]' ).prop( 'checked', true );
-		$q( '#cexl-attributes-only' ).prop( 'checked', false );
 		updateOptions();
 	}
 
@@ -208,84 +201,6 @@
 			'<td><select aria-label="' + esc( fmt( t.fieldFor, name ) ) + '"' + ( low ? ' class="low"' : '' ) + '>' + options( field ) + '</select></td>' +
 			'<td class="nowrap" data-chip>' + chipFor( letter, field ) + '</td></tr>';
 	}
-
-	// Pro: translate rows with AI for WPML or Polylang. Translated copies are added to the sheet copy on the server.
-	function trCost() {
-		var n = $q( 'input[name="cexl_tr_lang"]:checked' ).length;
-		$q( '#cexl-tr-cost' ).text( n && state.rows ? fmt( t.aiAbout, state.rows * n * 2 ) : '' );
-	}
-
-	$q( '#cexl-ai-translate' ).on( 'change', 'input[name="cexl_tr_lang"]', trCost );
-
-	$q( '#cexl-ai-translate-go' ).on( 'click', function () {
-		var langs = $q( 'input[name="cexl_tr_lang"]:checked' ).map( function () {
-			return this.value;
-		} ).get();
-		if ( ! langs.length ) {
-			banner( $q( '#cexl-tr-msg' ), 'warn', t.trPick );
-			return;
-		}
-		$q( 'input[name="cexl_match"][value="title"]' ).prop( 'checked', true );
-		$q( 'input[name="cexl_missing"][value="create"]' ).prop( 'checked', true );
-		if ( 'new' === $q( 'input[name="cexl_update"]:checked' ).val() ) {
-			$q( 'input[name="cexl_update"][value="' + ( 'mapped' === cfg.updateDefault ? 'mapped' : 'all' ) + '"]' ).prop( 'checked', true );
-		}
-		var $btn = $( this ).addClass( 'is-busy' ).prop( 'disabled', true );
-		var added = 0;
-		var offset = 0;
-		// The sheet copy is rewritten while this runs: no preview until it is done.
-		$q( '#cexl-to-preview' ).prop( 'disabled', true );
-		banner( $q( '#cexl-tr-msg' ), 'info', fmt( t.trProgress, 0, state.rows ) );
-		( function step() {
-			post( $.extend( request(), { action: cfg.actions.aiTranslate, nonce: cfg.ai && cfg.ai.nonce, offset: offset, languages: langs } ) ).done( function ( r ) {
-				if ( ! r || ! r.success ) {
-					var d = r && r.data ? r.data : {};
-					$q( '#cexl-tr-msg' ).html( '<div class="banner warn" role="alert">' + esc( d.message || t.failed ) +
-						( d.connect ? ' <a href="' + esc( d.connect ) + '">' + esc( t.aiConnect ) + '</a>' : '' ) + '</div>' );
-					$btn.removeClass( 'is-busy' ).prop( 'disabled', false );
-					updateOptions();
-					return;
-				}
-				var x = r.data;
-				state.total = x.total;
-				state.rows = x.total - 1;
-				$.each( x.headers, function ( letter, header ) {
-					if ( undefined === state.headers[ letter ] ) {
-						state.headers[ letter ] = header;
-						$q( '#cexl-map-rows' ).append( mapRow( letter, header, '', false ) );
-					}
-				} );
-				$.each( [ [ x.lang_col, cfg.translate.langField ], [ x.orig_col, cfg.translate.origField ] ], function ( i, pair ) {
-					var $tr = $q( '#cexl-map-rows tr[data-letter="' + pair[ 0 ] + '"]' );
-					$q( '#cexl-map-rows select' ).each( function () {
-						if ( $( this ).val() === pair[ 1 ] ) {
-							$( this ).val( '' );
-						}
-					} );
-					$tr.find( 'select' ).val( pair[ 1 ] );
-					state.touched[ pair[ 0 ] ] = true;
-					$tr.find( '[data-chip]' ).html( chipFor( pair[ 0 ], pair[ 1 ] ) );
-				} );
-				added += x.added;
-				if ( x.next ) {
-					banner( $q( '#cexl-tr-msg' ), 'info', fmt( t.trProgress, x.done, x.sources ) );
-					offset = x.next;
-					step();
-					return;
-				}
-				state.translated = true;
-				$q( 'input[name="cexl_match"]' ).not( '[value="title"]' ).prop( 'disabled', true );
-				$q( '#cexl-map-eyebrow' ).text( fmt( t.stepTwo, state.file_name, state.rows ) );
-				banner( $q( '#cexl-tr-msg' ), 'ok', fmt( t.trDone, added ) + ' ' + t.trLocked );
-				$btn.removeClass( 'is-busy' ).prop( 'disabled', false );
-				updateOptions();
-			} ).fail( function ( xhr ) {
-				banner( $q( '#cexl-tr-msg' ), 'bad', failText( xhr ) );
-				$btn.removeClass( 'is-busy' ).prop( 'disabled', false );
-				updateOptions();
-			} );
-		}() );
-	} );
 
 	function currentMap() {
 		var map = {};
@@ -380,12 +295,6 @@
 		if ( 'sku' === match || 'id' === match ) {
 			data.cexl_match = match;
 			data.cexl_match_column = 'sku' === match ? map._sku : map.cexl_id;
-		}
-		if ( cfg.undo ) {
-			data.cexl_undo = 1; // Pro keeps what each row changes, for Undo.
-		}
-		if ( $q( '#cexl-attributes-only' ).is( ':checked' ) && 'product' === state.type ) {
-			data.product_type = 'simple';
 		}
 		return data;
 	}
@@ -649,8 +558,6 @@
 		$q( '#cexl-result-title' ).text( stopped ? t.stoppedTitle : t.doneTitle );
 		$q( '#cexl-view-items' ).attr( 'href', cfg.editUrl + encodeURIComponent( state.type || 'post' ) );
 		$q( '#cexl-report-csv' ).attr( 'href', cfg.reportCsv + '&report=' + encodeURIComponent( state.token ) );
-		$q( '#cexl-undo' ).attr( 'data-undo', state.token ).prop( 'hidden', ! cfg.undo );
-		banner( $q( '#cexl-undo-msg' ), '', '' );
 		post( { action: cfg.actions.report, nonce: cfg.nonces.report, report: state.token } ).done( function ( r ) {
 			var c = r && r.success ? r.data.counts : null;
 			$q( '#cexl-res-updated' ).text( c ? c.updated : '-' );
@@ -737,141 +644,4 @@
 		show( 'start' );
 	} );
 
-	/* -------------------------------------------------------------- Pro: undo */
-
-	$( document ).on( 'click', '.cexl-app [data-undo]', function ( e ) {
-		e.preventDefault();
-		var token = this.getAttribute( 'data-undo' );
-		if ( ! token || ! cfg.actions.undo || ! window.confirm( t.undoConfirm ) ) {
-			return;
-		}
-		var $btn = $( this ).addClass( 'is-busy' ).prop( 'disabled', true );
-		var $msg = $q( '#cexl-undo-msg' );
-		( function step() {
-			post( { action: cfg.actions.undo, nonce: cfg.nonces.undo, report: token } ).done( function ( r ) {
-				if ( ! r || ! r.success ) {
-					banner( $msg, 'bad', r && r.data && r.data.message ? r.data.message : t.failed );
-					$btn.removeClass( 'is-busy' ).prop( 'disabled', false );
-					return;
-				}
-				if ( r.data.left ) {
-					banner( $msg, 'info', fmt( t.undoing, r.data.done ) );
-					step();
-					return;
-				}
-				banner( $msg, 'ok', t.undoDone );
-				$btn.replaceWith( '<span class="chip plain">' + esc( t.undoDone ) + '</span>' );
-			} ).fail( function ( xhr ) {
-				banner( $msg, 'bad', failText( xhr ) );
-				$btn.removeClass( 'is-busy' ).prop( 'disabled', false );
-			} );
-		}() );
-	} );
-
-	/* ---------------------------------------------------- Pro: delete preview */
-
-	var del = {};
-	var $delFile = $q( '#cexl-delete-file' );
-
-	function deleteUpload( file ) {
-		if ( ! file ) {
-			return;
-		}
-		var data = new FormData();
-		data.append( 'action', cfg.actions.deletePreview );
-		data.append( '_wpnonce', cfg.nonces.delete );
-		data.append( 'cexl_delete_type', $q( '#cexl-delete-type' ).val() || '' );
-		data.append( 'post_taxonomy', $q( '#cexl-delete-tax' ).val() || '' );
-		data.append( 'has_term', $q( '#cexl-delete-term' ).val() || '' );
-		data.append( 'file', file );
-		banner( $q( '#cexl-delete-msg' ), 'info', t.reading );
-		post( data, { processData: false, contentType: false } ).done( function ( r ) {
-			if ( ! r || ! r.success ) {
-				banner( $q( '#cexl-delete-msg' ), 'bad', r && r.data && r.data.message ? r.data.message : t.failed );
-				return;
-			}
-			banner( $q( '#cexl-delete-msg' ), '', '' );
-			del = { file: file, data: r.data };
-			renderDelete( r.data );
-			show( 'delete-preview' );
-		} ).fail( function ( xhr ) {
-			banner( $q( '#cexl-delete-msg' ), 'bad', failText( xhr ) );
-		} ).always( function () {
-			$delFile.val( '' );
-		} );
-	}
-
-	$delFile.on( 'change', function () {
-		deleteUpload( this.files && this.files[ 0 ] );
-	} );
-	$q( '.drop[data-drop="delete"]' ).on( 'dragover dragenter', function ( e ) {
-		e.preventDefault();
-		$( this ).addClass( 'is-over' );
-	} ).on( 'dragleave drop', function ( e ) {
-		e.preventDefault();
-		$( this ).removeClass( 'is-over' );
-		if ( 'drop' === e.type ) {
-			var files = e.originalEvent.dataTransfer && e.originalEvent.dataTransfer.files;
-			deleteUpload( files && files[ 0 ] );
-		}
-	} );
-
-	function renderDelete( d ) {
-		var html = '';
-		$.each( d.rows, function ( i, row ) {
-			var chip = { forever: [ 'bad', t.deleteForGood ], trash: [ 'warn', t.trash ], skip: [ 'plain', t.skip ] }[ row.action ];
-			html += '<tr><td class="nowrap">' + esc( row.row ) + '</td><td>' + ( '' === row.value ? '<span class="muted">' + esc( t.empty ) + '</span>' : esc( row.value ) ) + '</td>' +
-				'<td>' + ( row.id ? '<b>' + esc( row.title ) + '</b> <span class="muted small">' + esc( row.type_label ) + ' &middot; ID ' + esc( row.id ) + '</span>' : '' ) +
-				( row.note ? ( row.id ? '<br>' : '' ) + '<span class="muted">' + esc( row.note ) + '</span>' : '' ) + '</td>' +
-				'<td class="nowrap"><span class="chip ' + chip[ 0 ] + '">' + esc( chip[ 1 ] ) + '</span></td></tr>';
-		} );
-		$q( '#cexl-delete-rows' ).html( html || '<tr><td colspan="4" class="muted">' + esc( t.noRows ) + '</td></tr>' );
-		$q( '#cexl-delete-eyebrow' ).text( fmt( t.deleteEyebrow, del.file.name ) );
-		$q( '#cexl-del-trash' ).text( d.counts.trash );
-		$q( '#cexl-del-forever' ).text( d.counts.forever );
-		$q( '#cexl-del-skip' ).text( d.counts.skip );
-		$q( '#cexl-delete-go' ).prop( 'disabled', ! ( d.counts.trash + d.counts.forever ) );
-		banner( $q( '#cexl-delete-warn' ), d.counts.forever ? 'bad' : 'info', d.counts.forever ? t.foreverWarn : t.trashInfo );
-	}
-
-	$q( '#cexl-delete-go' ).on( 'click', function () {
-		if ( ! window.confirm( t.confirmDelete ) ) {
-			return;
-		}
-		$( this ).prop( 'disabled', true );
-		del.row = 2;
-		del.processed = 0;
-		del.total = del.data.total;
-		$q( '#cexl-delete-run' ).prop( 'hidden', false );
-		deleteNext();
-	} );
-
-	function deleteNext() {
-		if ( del.row > del.total ) {
-			banner( $q( '#cexl-delete-warn' ), 'ok', fmt( t.deleteDone, del.processed ) );
-			$q( '#cexl-delete-run' ).prop( 'hidden', true );
-			return;
-		}
-		var data = new FormData();
-		data.append( 'action', 'deleteProducts' );
-		data.append( 'deleteProducts', '1' );
-		data.append( '_wpnonce', cfg.nonces.delete );
-		data.append( 'start', del.row );
-		data.append( 'processed', del.processed );
-		data.append( 'finalupload', del.total );
-		data.append( 'cexl_delete_type', del.data.only_type || '' );
-		data.append( 'post_taxonomy', del.data.taxonomy || '' );
-		data.append( 'has_term', del.data.term || '' );
-		data.append( 'file', del.file );
-		$q( '#cexl-delete-count' ).text( fmt( t.rowOf, del.row - 1, del.total - 1 ) );
-		post( data, { processData: false, contentType: false, dataType: 'text' } ).done( function ( html ) {
-			var m = /class='processed'>(\d+)</.exec( html );
-			if ( m ) {
-				del.processed = parseInt( m[ 1 ], 10 );
-			}
-		} ).always( function () {
-			del.row++;
-			deleteNext();
-		} );
-	}
 }( jQuery ) );

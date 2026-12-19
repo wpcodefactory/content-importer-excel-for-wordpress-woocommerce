@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * AI features.
  */
-class ContentExcelImporterAI {
+class ContentExcelImporterAI { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- plugin prefix ContentExcelImporter, used since 1.0; a rename would break sites and add-ons that call it.
 
 	/**
 	 * Product id on the WPFactory AI server.
@@ -26,7 +26,7 @@ class ContentExcelImporterAI {
 	 * Hooks.
 	 *
 	 * @param string        $capability Capability that may use the importer.
-	 * @param string        $suffix     AJAX action suffix ('' in free, '_pro' in Pro).
+	 * @param string        $suffix     AJAX action suffix (empty here).
 	 * @param callable|null $fields_for Fields of a post type, in groups (the edition's screen class).
 	 * @param callable|null $rows_for   Rows of an uploaded sheet by token.
 	 */
@@ -361,7 +361,7 @@ class ContentExcelImporterAI {
 			$locale = (string) pll_get_post_language( $post_id, 'locale' );
 		}
 		if ( $post_id && '' === $locale && has_filter( 'wpml_post_language_details' ) ) {
-			$details = apply_filters( 'wpml_post_language_details', null, $post_id );
+			$details = apply_filters( 'wpml_post_language_details', null, $post_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's own filter, read to learn a post's language.
 			$locale  = is_array( $details ) && ! empty( $details['locale'] ) ? (string) $details['locale'] : '';
 		}
 		return self::language_label( '' !== $locale ? $locale : get_locale() );

@@ -3,7 +3,7 @@
  * Excel Importer for WooCommerce - the import screen: start, match columns, preview, importing, result, and the History page.
  *
  * The screen uploads the sheet once (cexl_upload), suggests a column match, shows a preview (cexl_preview) and then
- * imports row by row through the import action (import_content) with the same fields the old screen sent. The old
+ * imports row by row through the import action (cexl_import_content) with the same fields the old screen sent. The old
  * upload form request (importProducts posted to the page) still renders the old matching screen, so links, scripts
  * and bookmarks that post to the page keep working.
  *
@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Import screen.
  */
-class ContentExcelImporterApp {
+class ContentExcelImporterApp { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- plugin prefix ContentExcelImporter, used since 1.0; a rename would break sites and add-ons that call it.
 
 	/**
 	 * Page slug.
@@ -228,7 +228,7 @@ class ContentExcelImporterApp {
 				'actions'       => array(
 					'upload'     => 'cexl_upload',
 					'preview'    => 'cexl_preview',
-					'import'     => 'import_content',
+					'import'     => 'cexl_import_content',
 					'report'     => 'cexl_report_get',
 					'setDefault' => 'cexl_set_default',
 					'aiMap'      => 'cexl_ai_map',
@@ -338,10 +338,7 @@ class ContentExcelImporterApp {
 	 * @return array Rows keyed by row number, then column letter.
 	 */
 	public static function read_sheet( $path, $extension ) {
-		if ( ! class_exists( 'PhpOffice\PhpSpreadsheet\IOFactory' ) ) {
-			include plugin_dir_path( __FILE__ ) . '/Classes/autoload.php';
-		}
-		$reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReader( self::READERS[ $extension ] );
+		$reader = \WPFactory\CEXL\Vendor\PhpOffice\PhpSpreadsheet\IOFactory::createReader( self::READERS[ $extension ] );
 		return $reader->load( $path )->getActiveSheet()->toArray( null, true, true, true );
 	}
 
@@ -633,17 +630,15 @@ class ContentExcelImporterApp {
 			</div>
 		</section>
 
-		<?php self::render_map_screen( false ); ?>
-		<?php self::render_run_screens( false ); ?>
+		<?php self::render_map_screen(); ?>
+		<?php self::render_run_screens(); ?>
 		<?php
 	}
 
 	/**
 	 * Match columns screen.
-	 *
-	 * @param bool $pro Pro options (attributes only).
 	 */
-	public static function render_map_screen( $pro ) {
+	public static function render_map_screen() {
 		?>
 		<section data-screen="map" hidden>
 			<div class="page-head">
@@ -683,12 +678,6 @@ class ContentExcelImporterApp {
 								<label class="choice"><input type="radio" name="cexl_missing" value="create" checked> <span><?php esc_html_e( 'Create it', 'content-excel-importer' ); ?></span></label>
 								<label class="choice"><input type="radio" name="cexl_missing" value="skip"> <span><?php esc_html_e( 'Skip the row', 'content-excel-importer' ); ?></span></label>
 							</div>
-							<?php if ( $pro ) : ?>
-								<div data-only-product>
-									<p class="group-label"><?php esc_html_e( 'Attributes', 'content-excel-importer' ); ?></p>
-									<label class="choice"><input type="checkbox" id="cexl-attributes-only"> <span><?php esc_html_e( 'Add attributes only, no variations (one row per product)', 'content-excel-importer' ); ?></span></label>
-								</div>
-							<?php endif; ?>
 						</div>
 					</div>
 				</div>
@@ -699,10 +688,8 @@ class ContentExcelImporterApp {
 
 	/**
 	 * Preview, importing and result screens.
-	 *
-	 * @param bool $pro Pro edition.
 	 */
-	public static function render_run_screens( $pro ) {
+	public static function render_run_screens() {
 		?>
 		<section data-screen="preview" hidden>
 			<div class="page-head">

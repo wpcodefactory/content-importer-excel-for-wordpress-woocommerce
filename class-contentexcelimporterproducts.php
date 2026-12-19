@@ -9,23 +9,41 @@ defined( 'ABSPATH' ) || exit;
 
 /** this file contains the class that handles import of content **/
 
-if ( ! class_exists( 'PhpOffice\PhpSpreadsheet\IOFactory' ) ) {
-	include plugin_dir_path( __FILE__ ) . '/Classes/autoload.php';
-}
-use PhpOffice\PhpSpreadsheet\Helper\Sample;
-use PhpOffice\PhpSpreadsheet\IOFactory;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use WPFactory\CEXL\Vendor\PhpOffice\PhpSpreadsheet\IOFactory;
 
-class ContentExcelImporterProducts extends ContentExcelImporterQuery {
+class ContentExcelImporterProducts extends ContentExcelImporterQuery { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- plugin prefix ContentExcelImporter, used since 1.0; a rename would break sites and add-ons that call it.
 	/** this class handles import of content **/
 
 	public $numberOfRows = 1;
 
 public function __construct() {
 
+		add_action( 'wp_ajax_cexl_import_content', array( $this, 'import_content' ) );
+		// Old name of the import action, for requests made by screens or scripts written for 5.x. Same handler, same checks.
 		add_action( 'wp_ajax_import_content', array( $this, 'import_content' ) );
 }
+
+	/**
+	 * A posted field of the import request, unslashed and sanitized as text. The mapping fields hold column letters.
+	 *
+	 * @param string $key Field name.
+	 * @return string|null Null when the request does not have the field.
+	 */
+	private static function posted( $key ) {
+		return isset( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read only by import_content() and importProducts(), after their nonce checks.
+	}
+
+	/**
+	 * The cell of a row in the column mapped to a field.
+	 *
+	 * @param array  $row   The row, keyed by column letter.
+	 * @param string $field Field name.
+	 * @return mixed Null when the field is not mapped or the cell is missing.
+	 */
+	private static function cell( $row, $field ) {
+		$column = self::posted( $field );
+		return ( null !== $column && is_array( $row ) && isset( $row[ $column ] ) ) ? $row[ $column ] : null;
+	}
 
 	/**
 	 * Folder that holds uploaded sheets while an import runs (uploads/content-excel-importer), closed to visitors.
@@ -179,7 +197,7 @@ public function importProductsDisplay() {
 
 		<?php $this->selectPostTypeForm(); ?>
 
-			<form method="post" id='product_import' class='excel_import' enctype="multipart/form-data" action= "<?php echo esc_url( admin_url( 'admin.php?page=content-excel-importer-pro&tab=main' ) ); ?>">
+			<form method="post" id='product_import' class='excel_import' enctype="multipart/form-data" action= "<?php echo esc_url( admin_url( 'admin.php?page=content-excel-importer&tab=main' ) ); ?>">
 					<table class="form-table">
 						<tr valign="top">
 
@@ -204,16 +222,16 @@ public function importProducts() {
 
 	/** this method will get the excel data and provide the mapping screen of excel fields to post type fields */
 
-	if ( isset( $_SERVER['REQUEST_METHOD'] ) && $_SERVER['REQUEST_METHOD'] === 'POST' && current_user_can( 'manage_options' ) && $_POST['importProducts'] ) {
+	if ( isset( $_SERVER['REQUEST_METHOD'] ) && $_SERVER['REQUEST_METHOD'] === 'POST' && current_user_can( 'manage_options' ) && ! empty( $_POST['importProducts'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only tells the upload form apart; check_admin_referer() runs next.
 
 		check_admin_referer( 'excel_upload' );
 		check_ajax_referer( 'excel_upload' );
 
-		if ( isset( $_FILES['file']['tmp_name'] ) ) $filename = $_FILES['file']['tmp_name'] ;
+		if ( isset( $_FILES['file']['tmp_name'] ) ) $filename = $_FILES['file']['tmp_name'] ; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- temporary path set by PHP, only read by the sheet reader.
 
 			if ( isset( $_FILES['file']['size'] ) && $_FILES['file']['size'] > 0 ) {
 
-				if ( $_FILES['file']['type'] === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ) {
+				if ( isset( $_FILES['file']['type'] ) && 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' === $_FILES['file']['type'] ) {
 
 					$objPHPExcel    = IOFactory::load( $filename, 0, array( 'Xlsx' ) );
 					$allDataInSheet = $objPHPExcel->getActiveSheet()->toArray( null, true, true, true );
@@ -228,7 +246,7 @@ public function importProducts() {
 
 					$titleArray = array();
 
-					$post_type = sanitize_text_field( $_POST['getPostType'] );
+					$post_type = isset( $_POST['getPostType'] ) ? sanitize_text_field( wp_unslash( $_POST['getPostType'] ) ) : '';
 
 					print "<span style='display:none' class='thisNum'></span>";
 					print "	<div class='ajaxResponse'></div>";
@@ -262,7 +280,7 @@ public function importProducts() {
 						print "<input type='hidden' name='finalupload' value='" . esc_attr( $total ) . "' />
 						   <input type='hidden' name='import' value='import' />
 						   <input type='hidden' name='start' value='2' />
-						   <input type='hidden' name='action' value='import_content' />";
+						   <input type='hidden' name='action' value='cexl_import_content' />";
 							wp_nonce_field( 'excel_process', 'secNonce' );
 
 							submit_button( 'Upload', 'primary', 'check' );
@@ -337,15 +355,15 @@ public function importProducts() {
 
 				}
 
-				if ( '' !== $_POST['post_status'] ) {
+				if ( '' !== self::posted( 'post_status' ) ) {
 
-					$status = sanitize_text_field( $allDataInSheet[ $i ][ wp_unslash( $_POST['post_status'] ) ] );
+					$status = sanitize_text_field( self::cell( $allDataInSheet[ $i ], 'post_status' ) );
 
 				} else {
 					$status = 'publish';
 				}
 
-				$title = sanitize_text_field( $allDataInSheet[ $i ][ wp_unslash( $_POST['post_title'] ) ] );
+				$title = sanitize_text_field( self::cell( $allDataInSheet[ $i ], 'post_title' ) );
 
 				// The import screen can ask to remember this mapping for the next sheet with the same columns.
 				if ( 2 === (int) $i && ! empty( $_POST['cexl_save_mapping'] ) && isset( $allDataInSheet[1] ) && class_exists( 'ContentExcelImporterMappings' ) ) {
@@ -355,26 +373,26 @@ public function importProducts() {
 							$used[ sanitize_key( $field ) ] = $column;
 						}
 					}
-					ContentExcelImporterMappings::save( array_map( 'strval', $allDataInSheet[1] ), sanitize_key( $_POST['post_type'] ), $used );
+					ContentExcelImporterMappings::save( array_map( 'strval', $allDataInSheet[1] ), sanitize_key( (string) self::posted( 'post_type' ) ), $used );
 				}
 
-				if ( ! empty( $allDataInSheet[ $i ][ wp_unslash( $_POST['post_name'] ) ] ) ) {
-					$url = sanitize_title_with_dashes( $allDataInSheet[ $i ][ $_POST['post_name'] ] );
+				if ( ! empty( self::cell( $allDataInSheet[ $i ], 'post_name' ) ) ) {
+					$url = sanitize_title_with_dashes( self::cell( $allDataInSheet[ $i ], 'post_name' ) );
 				}
 
-					$author = sanitize_text_field( $allDataInSheet[ $i ][ $_POST['post_author'] ] );
-					$type   = sanitize_text_field( $_POST['post_type'] );
+					$author = sanitize_text_field( self::cell( $allDataInSheet[ $i ], 'post_author' ) );
+					$type   = (string) self::posted( 'post_type' );
 
-					$excerpt = wp_specialchars_decode( $allDataInSheet[ $i ][ $_POST['post_excerpt'] ], $quote_style = ENT_QUOTES );
+					$excerpt = wp_specialchars_decode( self::cell( $allDataInSheet[ $i ], 'post_excerpt' ), ENT_QUOTES );
 					$excerpt = preg_replace( '#<script(.*?)>(.*?)</script>#is', '', $excerpt );
 
-					$content = wp_specialchars_decode( $allDataInSheet[ $i ][ $_POST['post_content'] ], $quote_style = ENT_QUOTES );
+					$content = wp_specialchars_decode( self::cell( $allDataInSheet[ $i ], 'post_content' ), ENT_QUOTES );
 					$content = preg_replace( '#<script(.*?)>(.*?)</script>#is', '', $content );
 
-				if ( empty( $allDataInSheet[ $i ][ $_POST['post_date'] ] ) ) {
+				if ( empty( self::cell( $allDataInSheet[ $i ], 'post_date' ) ) ) {
 					$date = current_time( 'mysql' );
 				} else {
-					$date_string = $allDataInSheet[ $i ][ $_POST['post_date'] ];
+					$date_string = self::cell( $allDataInSheet[ $i ], 'post_date' );
 					$date_stamp  = strtotime( $date_string );
 					$date        = gmdate( 'Y-m-d H:i:s', $date_stamp ); // WordPress runs PHP in UTC, so this equals the old date().
 				}
@@ -473,61 +491,61 @@ public function importProducts() {
 
 					// SANITIZE AND VALIDATE meta data.
 
-					$sale_price = sanitize_text_field( $allDataInSheet[ $i ][ wp_unslash( $_POST['_sale_price'] ) ] );
-					if ( ! $sale_price && ! empty( $allDataInSheet[ $i ][ $_POST['_sale_price'] ] ) ) {
+					$sale_price = sanitize_text_field( self::cell( $allDataInSheet[ $i ], '_sale_price' ) );
+					if ( ! $sale_price && ! empty( self::cell( $allDataInSheet[ $i ], '_sale_price' ) ) ) {
 						$sale_price = '';
 						if ( ! empty( $sale_price ) ) {
 							print esc_html__( 'For sale price of', 'content-excel-importer' ) . ' ' . esc_html( $title ) . ' ' . esc_html__( 'you need numbers entered.', 'content-excel-importer' ) . '<br/>';
 						}
 					}
-					$regular_price = sanitize_text_field( $allDataInSheet[ $i ][ wp_unslash( $_POST['_regular_price'] ) ] );
-					if ( ! $regular_price && ! empty( $allDataInSheet[ $i ][ $_POST['_regular_price'] ] ) ) {
+					$regular_price = sanitize_text_field( self::cell( $allDataInSheet[ $i ], '_regular_price' ) );
+					if ( ! $regular_price && ! empty( self::cell( $allDataInSheet[ $i ], '_regular_price' ) ) ) {
 						$regular_price = '';
 						if ( ! empty( $regular_price ) ) {
 							print esc_html__( 'For regular price of', 'content-excel-importer' ) . ' ' . esc_html( $title ) . ' ' . esc_html__( 'you need numbers entered.', 'content-excel-importer' ) . '<br/>';
 						}
 					}
-					$sku = sanitize_text_field( $allDataInSheet[ $i ][ wp_unslash( $_POST['_sku'] ) ] );
-					if ( ! $sku && ! empty( $allDataInSheet[ $i ][ $_POST['_sku'] ] ) ) {
+					$sku = sanitize_text_field( self::cell( $allDataInSheet[ $i ], '_sku' ) );
+					if ( ! $sku && ! empty( self::cell( $allDataInSheet[ $i ], '_sku' ) ) ) {
 						$sku = '';
 					}
-					$weight = sanitize_text_field( $allDataInSheet[ $i ][ wp_unslash( $_POST['_weight'] ) ] );
-					if ( ! $weight && ! empty( $allDataInSheet[ $i ][ $_POST['_weight'] ] ) ) {
+					$weight = sanitize_text_field( self::cell( $allDataInSheet[ $i ], '_weight' ) );
+					if ( ! $weight && ! empty( self::cell( $allDataInSheet[ $i ], '_weight' ) ) ) {
 						$weight = '';
 						if ( ! empty( $weight ) ) {
 							print esc_html__( 'For weight of', 'content-excel-importer' ) . ' ' . esc_html( $title ) . ' ' . esc_html__( 'you need numbers entered.', 'content-excel-importer' ) . '<br/>';
 						}
 					}
-					$stock = sanitize_text_field( $allDataInSheet[ $i ][ wp_unslash( $_POST['_stock'] ) ] );
-					if ( ! $stock && ! empty( $allDataInSheet[ $i ][ $_POST['_stock'] ] ) ) {
+					$stock = sanitize_text_field( self::cell( $allDataInSheet[ $i ], '_stock' ) );
+					if ( ! $stock && ! empty( self::cell( $allDataInSheet[ $i ], '_stock' ) ) ) {
 						$stock = '';
 						if ( ! empty( $stock ) ) {
 							print esc_html__( 'For stock of', 'content-excel-importer' ) . ' ' . esc_html( $title ) . ' ' . esc_html__( 'you need numbers entered.', 'content-excel-importer' ) . '<br/>';
 						}
 					}
-					$varDescription = sanitize_text_field( $allDataInSheet[ $i ][ wp_unslash( $_POST['_variation_description'] ) ] );
+					$varDescription = sanitize_text_field( self::cell( $allDataInSheet[ $i ], '_variation_description' ) );
 					if ( ! $varDescription && ! empty( $_POST['_variation_description'] ) ) {
 						$varDescription = '';
 					}
-					$length = (int) $allDataInSheet[ $i ][ wp_unslash( $_POST['_length'] ) ];
-					if ( ! $length && ! empty( $allDataInSheet[ $i ][ $_POST['_length'] ] ) ) {
+					$length = (int) self::cell( $allDataInSheet[ $i ], '_length' );
+					if ( ! $length && ! empty( self::cell( $allDataInSheet[ $i ], '_length' ) ) ) {
 						$length = '';
 						if ( ! empty( $weight ) ) {
 							print esc_html__( 'For length of', 'content-excel-importer' ) . ' ' . esc_html( $title ) . ' ' . esc_html__( 'you need numbers entered.', 'content-excel-importer' ) . '<br/>';
 						}
 					}
-					$width = sanitize_text_field( $allDataInSheet[ $i ][ wp_unslash( $_POST['_width'] ) ] );
-					if ( ! $width && ! empty( $allDataInSheet[ $i ][ $_POST['_width'] ] ) ) {
+					$width = sanitize_text_field( self::cell( $allDataInSheet[ $i ], '_width' ) );
+					if ( ! $width && ! empty( self::cell( $allDataInSheet[ $i ], '_width' ) ) ) {
 						$width = '';
 						if ( ! empty( $width ) ) {
 							print esc_html__( 'For width of', 'content-excel-importer' ) . ' ' . esc_html( $title ) . ' ' . esc_html__( 'you need numbers entered.', 'content-excel-importer' ) . '<br/>';
 						}
 					}
-					$height = sanitize_text_field( $allDataInSheet[ $i ][ wp_unslash( $_POST['_height'] ) ] );
+					$height = sanitize_text_field( self::cell( $allDataInSheet[ $i ], '_height' ) );
 					if ( ! $height && ! empty( $_POST['_height'] ) ) {
 						$height = '';
 					}
-					$virtual = sanitize_text_field( $allDataInSheet[ $i ][ wp_unslash( $_POST['_virtual'] ) ] );
+					$virtual = sanitize_text_field( self::cell( $allDataInSheet[ $i ], '_virtual' ) );
 					if ( ! $virtual && ! empty( $_POST['_virtual'] ) ) {
 						$virtual = '';
 					}
@@ -572,7 +590,7 @@ public function importProducts() {
 						update_post_meta( $id, '_stock_status', 'instock' );
 					}
 					// The length is cast to a number, so a missing column writes 0; the "only my columns" mode skips it.
-					if ( $length !== '' && ! ( $keep_unmapped && ( empty( $_POST['_length'] ) || '' === trim( (string) $allDataInSheet[ $i ][ $_POST['_length'] ] ) ) ) ) {
+					if ( $length !== '' && ! ( $keep_unmapped && ( empty( $_POST['_length'] ) || '' === trim( (string) self::cell( $allDataInSheet[ $i ], '_length' ) ) ) ) ) {
 						update_post_meta( $id, '_length', $length );
 					}
 					if ( $width !== '' ) {
@@ -591,8 +609,8 @@ public function importProducts() {
 
 					if ( 'product_tag' === $voc->name || 'product_cat' === $voc->name || 'language' === $voc->name || 'post_translations' === $voc->name || 'category' === $voc->name || 'post_tag' === $voc->name ) {
 
-						if ( isset( $_POST[ $voc->name ] ) ) {
-							$taxToImport = explode( ',', sanitize_text_field( $allDataInSheet[ $i ][ wp_unslash( $_POST[ $voc->name ] ) ] ) );
+						if ( null !== self::posted( $voc->name ) ) {
+							$taxToImport = explode( ',', sanitize_text_field( self::cell( $allDataInSheet[ $i ], $voc->name ) ) );
 						}
 
 						foreach ( $taxToImport as $taxonomy ) {
@@ -728,4 +746,4 @@ public function importProducts() {
 	}
 }
 
-$products = new ContentExcelImporterProducts();
+new ContentExcelImporterProducts();

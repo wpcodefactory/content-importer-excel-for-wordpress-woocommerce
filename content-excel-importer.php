@@ -6,6 +6,8 @@
  * Version: 7.0.1
  * Author: WPFactory
  * Author URI: https://wpfactory.com
+ * Requires at least: 5.3
+ * Requires PHP: 8.1
  * WC requires at least: 2.2
  * WC tested up to: 11.3
  * License: GPLv2 or later
@@ -18,9 +20,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
-defined( 'WPFACTORY_CEXL_VERSION' ) || define( 'WPFACTORY_CEXL_VERSION', '7.0.1' );
+defined( 'WPFACTORY_CEXL_VERSION' ) || define( 'WPFACTORY_CEXL_VERSION', '7.0.1' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- plugin prefix WPFACTORY_CEXL_.
 
-defined( 'WPFACTORY_CEXL_FILE' ) || define( 'WPFACTORY_CEXL_FILE', __FILE__ );
+defined( 'WPFACTORY_CEXL_FILE' ) || define( 'WPFACTORY_CEXL_FILE', __FILE__ ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- plugin prefix WPFACTORY_CEXL_.
 
 // Libraries. Loaded on every request: the WPFactory AI library answers its site check on the REST API.
 require_once plugin_dir_path( __FILE__ ) . 'vendor/autoload.php';
@@ -34,7 +36,7 @@ if ( ! function_exists( 'wpfactory_cexl' ) ) {
 	 * @version 5.0.0
 	 * @since   5.0.0
 	 */
-	function wpfactory_cexl() {
+	function wpfactory_cexl() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- plugin prefix wpfactory_cexl.
 		return WPFactory_CEXL::instance();
 	}
 }
@@ -60,7 +62,7 @@ register_activation_hook( __FILE__, array( 'ContentExcelImporterApp', 'activate'
  *
  * This function is main wrapper for plugin display page.
  */
-function contentExceIimporter_main() {
+function contentExceIimporter_main() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- plugin prefix contentExceIimporter_, used since 1.0.
 	?>
 
 		<div class = 'left_wrap' >
@@ -85,7 +87,7 @@ function contentExceIimporter_main() {
  *
  * This function contains plugin content.
  */
-function contentExceIimporter_init() {
+function contentExceIimporter_init() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- plugin prefix contentExceIimporter_, used since 1.0.
 	// The new screen; the old upload form posted to the page still gets the old matching screen.
 	if ( ! ContentExcelImporterApp::legacy_request() ) {
 		ContentExcelImporterApp::render();
@@ -116,7 +118,7 @@ function contentExceIimporter_init() {
  *
  * This function is plugin header.
  */
-function contentExceIimporter_form_header() {
+function contentExceIimporter_form_header() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- plugin prefix contentExceIimporter_, used since 1.0.
 	?>
 	<h1><?php esc_html_e( 'Excel Importer', 'content-excel-importer' ); ?></h1>
 
@@ -128,7 +130,7 @@ function contentExceIimporter_form_header() {
  *
  * This function is plugin footer.
  */
-function contentExceIimporter_form_footer() {
+function contentExceIimporter_form_footer() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- plugin prefix contentExceIimporter_, used since 1.0.
 	?>
 	<hr>
 		<div></div>

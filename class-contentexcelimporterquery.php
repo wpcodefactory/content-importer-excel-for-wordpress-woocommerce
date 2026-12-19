@@ -9,7 +9,7 @@ defined( 'ABSPATH' ) || exit;
 
 /** This file contains the class that handles queries for the import process. **/
 
-class ContentExcelImporterQuery {
+class ContentExcelImporterQuery { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- plugin prefix ContentExcelImporter, used since 1.0; a rename would break sites and add-ons that call it.
 
 	/** This class handles handles queries for the import process. **/
 	public function selectPostType() {
@@ -22,9 +22,9 @@ class ContentExcelImporterQuery {
 			<option value=''><?php esc_html_e( 'Select', 'content-excel-importer' ); ?></option>
 
 			<?php
-			if ( isset( $_POST['contentExcelImporter_post_type'] ) ) {
+			if ( isset( $_POST['contentExcelImporter_post_type'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only repeats the choice in the select; nothing is saved.
 
-				$the_post_type = sanitize_text_field( wp_unslash( $_POST['contentExcelImporterPro_post_type'] ) );
+				$the_post_type = isset( $_POST['contentExcelImporterPro_post_type'] ) ? sanitize_text_field( wp_unslash( $_POST['contentExcelImporterPro_post_type'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- as above.
 
 				?>
 				<option value='<?php print esc_attr( $the_post_type ); ?>'><?php print esc_attr( $the_post_type ); ?></option>
@@ -49,12 +49,12 @@ class ContentExcelImporterQuery {
 
 		/** This method provides the html for the import display form. */
 
-		if ( isset( $_GET['tab'] ) && 'main' === $_GET['tab'] || empty( $_GET['tab'] ) ) {
+		if ( isset( $_GET['tab'] ) && 'main' === $_GET['tab'] || empty( $_GET['tab'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only picks the form's target page.
 
 			print "<form id='selectPostType' action= '" . esc_url( admin_url( 'admin.php?page=content-excel-importer' ) ) . "' method='POST'>";
 
 		} else {
-			print "<form id='selectPostType' action= '" . esc_url( admin_url( 'admin.php?page=content-excel-importer-pro' ) ) . "' method='POST'>";
+			print "<form id='selectPostType' action= '" . esc_url( admin_url( 'admin.php?page=content-excel-importer' ) ) . "' method='POST'>";
 		}
 		?>
 

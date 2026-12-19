@@ -1,16 +1,25 @@
-.wordpress-org/ export-ignore
-.gitignore export-ignore
-.github export-ignore
+# Files that are not part of the plugin zip (git archive). Keep in step with .distignore (WordPress.org deploy).
+/.wordpress-org/ export-ignore
+/.github/ export-ignore
+/.gitignore export-ignore
+/.gitattributes export-ignore
+/.distignore export-ignore
+/.idea/ export-ignore
 README.md export-ignore
-composer.lock export-ignore
-
-# GIT - Release version
 /git-tag.sh export-ignore
 
-# Composer
-composer.json
-composer.lock export ignore
-includes/pro/composer.lock export-ignore
-includes/pro/composer.json
-.gitattributes export-ignore
-.distignore export-ignore
+# Composer: composer.json ships (it lists the bundled libraries), the lock file and the build script do not.
+/composer.lock export-ignore
+/composer-build/ export-ignore
+
+# Hidden, test and tooling files of bundled libraries (composer-build/prefix.php deletes them; this is a second net).
+/vendor/**/.* export-ignore
+/vendor/**/test/ export-ignore
+/vendor/**/tests/ export-ignore
+/vendor/**/examples/ export-ignore
+/vendor/**/docs/ export-ignore
+/vendor/**/*.dist export-ignore
+/vendor/**/*.dist.* export-ignore
+/vendor/**/phpunit.xml* export-ignore
+/vendor/**/psalm.xml* export-ignore
+/vendor/**/results.sarif export-ignore

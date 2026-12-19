@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Import reports.
  */
-class ContentExcelImporterReport {
+class ContentExcelImporterReport { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- plugin prefix ContentExcelImporter, used since 1.0; a rename would break sites and add-ons that call it.
 
 	/**
 	 * Days a report is kept.
