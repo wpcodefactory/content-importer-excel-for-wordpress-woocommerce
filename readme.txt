@@ -4,7 +4,7 @@ Tags: excel import, woocommerce import, product import, csv import, bulk edit
 Requires at least: 5.3
 Requires PHP: 8.1
 Tested up to: 7.2
-Stable tag: 7.0.2
+Stable tag: 7.0.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -92,6 +92,9 @@ The WPFactory > My Plugins page shows plugin icons from WordPress.org (ps.w.org)
 4. Result and History: what was created, updated and skipped, with a downloadable report.
 
 == Changelog ==
+
+= 7.0.3 - 27/12/2026 =
+* Dev - Version synced with the Pro plugin 7.0.3.
 
 = 7.0.2 - 19/12/2026 =
 * Tested up to: 7.2.
