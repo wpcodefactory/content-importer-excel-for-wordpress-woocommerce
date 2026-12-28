@@ -121,13 +121,62 @@ class ContentExcelImporterApp { // phpcs:ignore WordPress.NamingConventions.Pref
 	}
 
 	/**
+	 * What this plugin imports, with the taxonomies it reads for each. The screen, the preview and the import itself
+	 * all use this one list.
+	 */
+	const TYPES = array(
+		'product' => array( 'product_cat', 'product_tag' ),
+		'post'    => array( 'category', 'post_tag', 'language', 'post_translations' ),
+		'page'    => array( 'language', 'post_translations' ),
+	);
+
+	/**
+	 * Whether this plugin has an import for a post type. A request without a type is an import of posts, as always.
+	 *
+	 * @param string $type Post type.
+	 * @return bool
+	 */
+	public static function imports( $type ) {
+		return '' === $type || isset( self::TYPES[ $type ] );
+	}
+
+	/**
+	 * Message for a request with another post type.
+	 *
+	 * @return string
+	 */
+	public static function other_type() {
+		return __( 'This importer is for products, posts and pages.', 'content-excel-importer' );
+	}
+
+	/**
+	 * The import request of the screen: only the fields the import knows, unslashed and sanitized.
+	 *
+	 * @return array Field => text.
+	 */
+	public static function request() {
+		$known = array_merge(
+			array( 'post_type', 'finalupload', 'import', 'add_always_new', 'cexl_file', 'cexl_file_name', 'cexl_save_mapping', 'cexl_report', 'cexl_missing', 'cexl_update', 'cexl_match', 'cexl_match_column', 'cexl_id' ),
+			self::post_fields(),
+			array_merge( ...array_values( self::TYPES ) )
+		);
+		$out   = array();
+		foreach ( array_unique( $known ) as $field ) {
+			if ( isset( $_POST[ $field ] ) && is_string( $_POST[ $field ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- every caller checks the nonce first.
+				$out[ $field ] = sanitize_text_field( wp_unslash( $_POST[ $field ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- as above.
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * Post types offered on the start screen: label => name.
 	 *
 	 * @return array
 	 */
 	public static function post_types() {
 		$out = array();
-		foreach ( array( 'product', 'post', 'page' ) as $type ) {
+		foreach ( array_keys( self::TYPES ) as $type ) {
 			$object = get_post_type_object( $type );
 			if ( $object ) {
 				$out[ $type ] = $object->labels->name;
@@ -173,13 +222,8 @@ class ContentExcelImporterApp { // phpcs:ignore WordPress.NamingConventions.Pref
 			);
 		}
 		$taxonomies = array();
-		$allowed    = array(
-			'product' => array( 'product_cat', 'product_tag' ),
-			'post'    => array( 'category', 'post_tag', 'language', 'post_translations' ),
-			'page'    => array( 'language', 'post_translations' ),
-		);
 		foreach ( get_object_taxonomies( $type, 'objects' ) as $tax ) {
-			if ( isset( $allowed[ $type ] ) && in_array( $tax->name, $allowed[ $type ], true ) ) {
+			if ( isset( self::TYPES[ $type ] ) && in_array( $tax->name, self::TYPES[ $type ], true ) ) {
 				$taxonomies[ $tax->name ] = 'post_translations' === $tax->name ? __( 'Translation of (title)', 'content-excel-importer' ) : $tax->labels->name;
 			}
 		}

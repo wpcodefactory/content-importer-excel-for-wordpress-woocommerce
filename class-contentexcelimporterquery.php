@@ -24,14 +24,14 @@ class ContentExcelImporterQuery { // phpcs:ignore WordPress.NamingConventions.Pr
 			<?php
 			if ( isset( $_POST['contentExcelImporter_post_type'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only repeats the choice in the select; nothing is saved.
 
-				$the_post_type = isset( $_POST['contentExcelImporterPro_post_type'] ) ? sanitize_text_field( wp_unslash( $_POST['contentExcelImporterPro_post_type'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- as above.
+				$the_post_type = isset( $_POST['contentExcelImporter_post_type'] ) ? sanitize_text_field( wp_unslash( $_POST['contentExcelImporter_post_type'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- as above.
 
 				?>
 				<option value='<?php print esc_attr( $the_post_type ); ?>'><?php print esc_attr( $the_post_type ); ?></option>
 				<?php
 			}
 
-			$postType = array( 'post', 'page', 'product' );
+			$postType = array_keys( ContentExcelImporterApp::TYPES );
 
 			foreach ( get_post_types( '', 'names' ) as $post_type ) {
 
@@ -96,8 +96,6 @@ class ContentExcelImporterQuery { // phpcs:ignore WordPress.NamingConventions.Pr
 
 				foreach ( $taxonomy_objects as $voc ) {
 
-					// ADDITION : INCLUDE ONLY PRODUCT CATEGORY AND TAGS NOT CUSTOM TAXONOMIES.
-
 					if ( 'post_tag' === $voc->name || 'category' === $voc->name || 'language' === $voc->name || 'post_translations' === $voc->name ) {
 
 						$vocc = strtoupper( str_replace( '_', ' ', $voc->name ) );
@@ -112,8 +110,6 @@ class ContentExcelImporterQuery { // phpcs:ignore WordPress.NamingConventions.Pr
 				$taxonomy_objects = get_object_taxonomies( 'page', 'objects' );
 
 				foreach ( $taxonomy_objects as $voc ) {
-
-					// ADDITION : INCLUDE ONLY PRODUCT CATEGORY AND TAGS NOT CUSTOM TAXONOMIES.
 
 					if ( 'language' === $voc->name || 'post_translations' === $voc->name ) {
 
@@ -140,8 +136,6 @@ class ContentExcelImporterQuery { // phpcs:ignore WordPress.NamingConventions.Pr
 				$taxonomy_objects = get_object_taxonomies( 'product', 'objects' );
 
 				foreach ( $taxonomy_objects as $voc ) {
-
-					// ADDITION : INCLUDE ONLY PRODUCT CATEGORY AND TAGS NOT CUSTOM TAXONOMIES.
 
 					if ( 'product_tag' === $voc->name || 'product_cat' === $voc->name ) {
 

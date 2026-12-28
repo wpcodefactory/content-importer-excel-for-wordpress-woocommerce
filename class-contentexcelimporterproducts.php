@@ -19,8 +19,6 @@ class ContentExcelImporterProducts extends ContentExcelImporterQuery { // phpcs:
 public function __construct() {
 
 		add_action( 'wp_ajax_cexl_import_content', array( $this, 'import_content' ) );
-		// Old name of the import action, for requests made by screens or scripts written for 5.x. Same handler, same checks.
-		add_action( 'wp_ajax_import_content', array( $this, 'import_content' ) );
 }
 
 	/**
@@ -176,7 +174,21 @@ public function __construct() {
 			}
 			return ( $id && get_post_type( $id ) === $type ) ? $id : 0;
 		}
-		return '' === (string) $title ? 0 : (int) post_exists( $title, '', '', $type );
+		return '' === (string) $title ? 0 : self::by_title( $title, $type );
+	}
+
+	/**
+	 * Id of the item with a title, 0 when there is none.
+	 *
+	 * @param string $title Title.
+	 * @param string $type  Post type, or empty for any.
+	 * @return int
+	 */
+	public static function by_title( $title, $type = '' ) {
+		if ( ! function_exists( 'post_exists' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/post.php'; // Not loaded when an import runs in the background.
+		}
+		return (int) post_exists( $title, '', '', $type );
 	}
 
 public function importProductsDisplay() {
@@ -317,8 +329,14 @@ public function importProducts() {
 				check_ajax_referer( 'excel_process', 'secNonce' );
 			}
 
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-			require_once ABSPATH . 'wp-admin/includes/media.php';
+			if ( ! ContentExcelImporterApp::imports( (string) self::posted( 'post_type' ) ) ) {
+				print "<p class='warning' style='color:red'>" . esc_html( ContentExcelImporterApp::other_type() ) . '</p>';
+				if ( $cexl_bg ) {
+					return; // The runner imports the next row in the same request.
+				}
+				die;
+			}
+
 			$token    = isset( $_POST['cexl_file'] ) ? sanitize_text_field( wp_unslash( $_POST['cexl_file'] ) ) : '';
 			$filename = self::import_file( $token );
 			if ( '' === $filename || ! file_exists( $filename ) ) {
@@ -376,6 +394,7 @@ public function importProducts() {
 					ContentExcelImporterMappings::save( array_map( 'strval', $allDataInSheet[1] ), sanitize_key( (string) self::posted( 'post_type' ) ), $used );
 				}
 
+				$url = null; // No slug column: WordPress makes the slug.
 				if ( ! empty( self::cell( $allDataInSheet[ $i ], 'post_name' ) ) ) {
 					$url = sanitize_title_with_dashes( self::cell( $allDataInSheet[ $i ], 'post_name' ) );
 				}
@@ -384,10 +403,10 @@ public function importProducts() {
 					$type   = (string) self::posted( 'post_type' );
 
 					$excerpt = wp_specialchars_decode( self::cell( $allDataInSheet[ $i ], 'post_excerpt' ), ENT_QUOTES );
-					$excerpt = preg_replace( '#<script(.*?)>(.*?)</script>#is', '', $excerpt );
+					$excerpt = wp_kses_post( (string) preg_replace( '#<(script|style)\b[^>]*>.*?</\1>#is', '', $excerpt ) );
 
 					$content = wp_specialchars_decode( self::cell( $allDataInSheet[ $i ], 'post_content' ), ENT_QUOTES );
-					$content = preg_replace( '#<script(.*?)>(.*?)</script>#is', '', $content );
+					$content = wp_kses_post( (string) preg_replace( '#<(script|style)\b[^>]*>.*?</\1>#is', '', $content ) );
 
 				if ( empty( self::cell( $allDataInSheet[ $i ], 'post_date' ) ) ) {
 					$date = current_time( 'mysql' );
@@ -429,7 +448,7 @@ public function importProducts() {
 					);
 
 					// Create.
-					$id = wp_insert_post( $post, $wp_error );
+					$id = wp_insert_post( $post );
 					print "<p class='success'><a href='" . esc_url( get_permalink( $id ) ) . "' target='_blank'>" . esc_html( $title ) . '</a> ' . esc_html__( 'created', 'content-excel-importer' ) . '.</p>';
 					if ( ! empty( $_POST['cexl_report'] ) ) {
 						ContentExcelImporterReport::add_row( $token, $i, $id ? 'created' : 'failed', (int) $id, $title, array( 'type' => $type, 'file' => isset( $_POST['cexl_file_name'] ) ? sanitize_file_name( wp_unslash( $_POST['cexl_file_name'] ) ) : '', 'total' => (int) $_POST['finalupload'] - 1 ) );
@@ -479,7 +498,7 @@ public function importProducts() {
 						$post = self::keep_mapped_fields( $post, $allDataInSheet[ $i ] );
 					}
 					if ( isset( $post ) ) { // No post fields to change: nothing to update.
-						wp_update_post( $post, $wp_error );
+						wp_update_post( $post );
 					}
 					print "<p class='warning'><a href='" . esc_url( get_permalink( $id ) ) . "' target='_blank'>" . esc_html( $title ) . '</a> ' . esc_html__( 'already exists. Updated', 'content-excel-importer' ) . '.</p>';
 					if ( ! empty( $_POST['cexl_report'] ) ) {
@@ -607,7 +626,7 @@ public function importProducts() {
 
 				foreach ( $taxonomy_objects as $voc ) {
 
-					if ( 'product_tag' === $voc->name || 'product_cat' === $voc->name || 'language' === $voc->name || 'post_translations' === $voc->name || 'category' === $voc->name || 'post_tag' === $voc->name ) {
+					if ( in_array( $voc->name, ContentExcelImporterApp::TYPES[ '' === $type ? 'post' : $type ], true ) ) {
 
 						if ( null !== self::posted( $voc->name ) ) {
 							$taxToImport = explode( ',', sanitize_text_field( self::cell( $allDataInSheet[ $i ], $voc->name ) ) );
@@ -635,7 +654,7 @@ public function importProducts() {
 								if ( class_exists( 'Polylang' ) && function_exists( 'pll_save_post_translations' ) ) {
 									// Link this item to the original with Polylang's own functions: the model method of the old code is gone in
 									// Polylang 3, where every row with a translation column stopped with an error.
-									$translateId   = (int) post_exists( $taxonomy );
+									$translateId   = self::by_title( $taxonomy );
 									$translateLang = $translateId ? pll_get_post_language( $translateId, 'slug' ) : '';
 									$ownLang       = pll_get_post_language( $id, 'slug' );
 									if ( $translateLang && $ownLang && $translateLang !== $ownLang && $translateId !== (int) $id ) {
@@ -648,14 +667,14 @@ public function importProducts() {
 									if ( class_exists( 'Polylang' ) ) {
 										global $polylang;
 
-										$translateId   = post_exists( $taxonomy );
+										$translateId   = self::by_title( $taxonomy );
 										$translateLang = pll_get_post_language( $translateId, 'slug' );
 										$translations  = $polylang->model->post->get_translations( $translateId );
 
 										$polylang->model->save_translations( $type, $id, array( $translateLang => $translateId ) );
 									}
 
-									wp_set_object_terms( $id, post_exists( $taxonomy ), 'post_translations', true );
+									wp_set_object_terms( $id, self::by_title( $taxonomy ), 'post_translations', true );
 								}
 
 							} else {

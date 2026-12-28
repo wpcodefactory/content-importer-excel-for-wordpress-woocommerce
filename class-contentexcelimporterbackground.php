@@ -146,16 +146,24 @@ class ContentExcelImporterBackground { // phpcs:ignore WordPress.NamingConventio
 	 * Asks for a run soon: Action Scheduler when WooCommerce has it, else WP-Cron.
 	 *
 	 * @param string $token Import token.
+	 * @param int    $wait  Seconds to wait first.
+	 * @param bool   $next  Whether a scheduled run asks for the one after it.
 	 */
-	public static function schedule( $token ) {
+	public static function schedule( $token, $wait = 0, $next = false ) {
 		if ( function_exists( 'as_enqueue_async_action' ) && function_exists( 'as_has_scheduled_action' ) ) {
-			if ( ! as_has_scheduled_action( self::HOOK, array( $token ), 'cexl' ) ) {
+			// as_has_scheduled_action() also counts the run that is asking, so a run looks for waiting ones only.
+			$has = $next && function_exists( 'as_get_scheduled_actions' )
+				? as_get_scheduled_actions( array( 'hook' => self::HOOK, 'args' => array( $token ), 'group' => 'cexl', 'status' => 'pending', 'per_page' => 1 ), 'ids' )
+				: as_has_scheduled_action( self::HOOK, array( $token ), 'cexl' );
+			if ( ! $has && $wait ) {
+				as_schedule_single_action( time() + $wait, self::HOOK, array( $token ), 'cexl' );
+			} elseif ( ! $has ) {
 				as_enqueue_async_action( self::HOOK, array( $token ), 'cexl' );
 			}
 			return;
 		}
 		if ( ! wp_next_scheduled( self::HOOK, array( $token ) ) ) {
-			wp_schedule_single_event( time(), self::HOOK, array( $token ) );
+			wp_schedule_single_event( time() + $wait, self::HOOK, array( $token ) );
 		}
 		if ( ! wp_doing_cron() && function_exists( 'spawn_cron' ) ) {
 			spawn_cron();
@@ -168,6 +176,7 @@ class ContentExcelImporterBackground { // phpcs:ignore WordPress.NamingConventio
 	 * @param string $token Import token.
 	 */
 	public static function tick( $token ) {
+		$before = self::get_job( $token );
 		/**
 		 * Seconds of rows per slice ('run' for scheduled runs, 'poll' for the screen's progress checks).
 		 *
@@ -177,7 +186,8 @@ class ContentExcelImporterBackground { // phpcs:ignore WordPress.NamingConventio
 		self::run_slice( $token, (int) apply_filters( 'cexl_bg_slice', self::SLICE_RUN, 'run' ) );
 		$job = self::get_job( $token );
 		if ( $job && 'running' === $job['state'] ) {
-			self::schedule( $token );
+			// No row done: the open screen is importing right now. Look again later instead of at once.
+			self::schedule( $token, $before && $before['next'] === $job['next'] ? 30 : 0, true );
 		}
 	}
 
@@ -200,10 +210,6 @@ class ContentExcelImporterBackground { // phpcs:ignore WordPress.NamingConventio
 			delete_option( $lock );
 			return;
 		}
-		require_once ABSPATH . 'wp-admin/includes/post.php';
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-		require_once ABSPATH . 'wp-admin/includes/image.php';
 		$user  = get_current_user_id();
 		$post  = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$req   = $_REQUEST; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -326,26 +332,28 @@ class ContentExcelImporterBackground { // phpcs:ignore WordPress.NamingConventio
 			wp_send_json_error( array( 'message' => __( 'Sorry, you are not allowed to import.', 'content-excel-importer' ) ), 403 );
 		}
 		check_ajax_referer( 'excel_process', 'secNonce' );
-		// Kept as WordPress hands it to the import action (slashed): the rows run exactly as when the screen sent them.
-		$request = $_POST; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- every value is sanitized where the import action uses it.
-		$token   = isset( $request['cexl_file'] ) ? sanitize_text_field( wp_unslash( $request['cexl_file'] ) ) : '';
+		$request = ContentExcelImporterApp::request();
+		$token   = isset( $request['cexl_file'] ) ? $request['cexl_file'] : '';
+		$type    = isset( $request['post_type'] ) ? sanitize_key( $request['post_type'] ) : '';
+		if ( ! ContentExcelImporterApp::imports( $type ) ) {
+			wp_send_json_error( array( 'message' => ContentExcelImporterApp::other_type() ) );
+		}
 		$sheet   = self::sheet( $token );
 		if ( '' === $sheet || ! file_exists( substr( $sheet, 0, -5 ) . '.json' ) ) {
 			wp_send_json_error( array( 'message' => __( 'The uploaded file was not found. Please upload it again.', 'content-excel-importer' ) ) );
 		}
-		unset( $request['action'], $request['secNonce'], $request['_wp_http_referer'], $request['start'] );
 		$job = array(
 			'token'   => $token,
 			'user'    => get_current_user_id(),
-			'file'    => isset( $request['cexl_file_name'] ) ? sanitize_file_name( wp_unslash( $request['cexl_file_name'] ) ) : '',
-			'type'    => isset( $request['post_type'] ) ? sanitize_key( wp_unslash( $request['post_type'] ) ) : '',
+			'file'    => isset( $request['cexl_file_name'] ) ? sanitize_file_name( $request['cexl_file_name'] ) : '',
+			'type'    => $type,
 			'total'   => isset( $request['finalupload'] ) ? (int) $request['finalupload'] : 0,
 			'next'    => 2,
 			'done'    => 0,
 			'state'   => 'running',
 			'started' => time(),
 			'last'    => array(),
-			'request' => $request,
+			'request' => wp_slash( $request ), // The import action reads its fields the way WordPress hands them over.
 		);
 		self::put_job( $job );
 		self::schedule( $token );

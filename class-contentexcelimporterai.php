@@ -601,7 +601,7 @@ class ContentExcelImporterAI { // phpcs:ignore WordPress.NamingConventions.Prefi
 		if ( null === $rows ) {
 			wp_send_json_error( array( 'message' => __( 'The uploaded file was not found. Please upload it again.', 'content-excel-importer' ) ) );
 		}
-		$preview = call_user_func( $this->preview_for, $rows, wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized where used, as in the preview action.
+		$preview = call_user_func( $this->preview_for, $rows, ContentExcelImporterApp::request() );
 		$body    = self::check_body( $preview );
 		if ( null === $body ) {
 			wp_send_json_success( array( 'flags' => array() ) );

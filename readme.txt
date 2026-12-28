@@ -32,7 +32,7 @@ Import and update your store from the sheet you already have: a supplier price l
 
 = Pro =
 
-[Excel Importer for WooCommerce Pro](https://wpfactory.com/item/content-importer-for-wordpress-woocommerce-with-excel/) adds variable products and attributes, images and galleries by URL, downloadable files, custom fields (ACF and others), Yoast SEO fields, upsells and cross-sells, WPML, any post type, deleting content by sheet with a preview, importing and deleting categories, and a role setting for shop managers.
+[Excel Importer for WooCommerce Pro](https://wpfactory.com/item/content-importer-for-wordpress-woocommerce-with-excel/) adds variable products and attributes, images and galleries by URL, downloadable files, custom fields (ACF and others), Yoast SEO fields, upsells and cross-sells, WPML, deleting content by sheet with a preview, importing and deleting categories, and a role setting for shop managers.
 
 == Installation ==
 

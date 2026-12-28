@@ -36,7 +36,11 @@ class ContentExcelImporterPreview { // phpcs:ignore WordPress.NamingConventions.
 		if ( null === $rows ) {
 			wp_send_json_error( array( 'message' => __( 'The uploaded file was not found. Please upload it again.', 'content-excel-importer' ) ), 404 );
 		}
-		wp_send_json_success( self::preview( $rows, wp_unslash( $_POST ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- every value is sanitized where it is used.
+		$request = ContentExcelImporterApp::request();
+		if ( ! ContentExcelImporterApp::imports( isset( $request['post_type'] ) ? sanitize_key( $request['post_type'] ) : '' ) ) {
+			wp_send_json_error( array( 'message' => ContentExcelImporterApp::other_type() ) );
+		}
+		wp_send_json_success( self::preview( $rows, $request ) );
 	}
 
 	/**
@@ -137,7 +141,7 @@ class ContentExcelImporterPreview { // phpcs:ignore WordPress.NamingConventions.
 				continue;
 			}
 			if ( ! $existing && '' !== $title && ! $always ) {
-				$other = (int) post_exists( $title );
+				$other = ContentExcelImporterProducts::by_title( $title );
 				if ( $other && get_post_type( $other ) !== ( '' === $type ? 'post' : $type ) ) {
 					/* translators: %s: post type label, for example "Page" */
 					$warnings[] = sprintf( __( 'A %s has the same title; it is not touched, a new item is created.', 'content-excel-importer' ), get_post_type( $other ) );
@@ -148,8 +152,8 @@ class ContentExcelImporterPreview { // phpcs:ignore WordPress.NamingConventions.
 			$current = $existing ? get_post( $existing ) : null;
 			$fields  = array(
 				'post_title'   => array( __( 'Title', 'content-excel-importer' ), $title ),
-				'post_content' => array( __( 'Description', 'content-excel-importer' ), preg_replace( '#<script(.*?)>(.*?)</script>#is', '', wp_specialchars_decode( $get( 'post_content' ), ENT_QUOTES ) ) ),
-				'post_excerpt' => array( __( 'Short description', 'content-excel-importer' ), preg_replace( '#<script(.*?)>(.*?)</script>#is', '', wp_specialchars_decode( $get( 'post_excerpt' ), ENT_QUOTES ) ) ),
+				'post_content' => array( __( 'Description', 'content-excel-importer' ), wp_kses_post( (string) preg_replace( '#<(script|style)\b[^>]*>.*?</\1>#is', '', wp_specialchars_decode( $get( 'post_content' ), ENT_QUOTES ) ) ) ),
+				'post_excerpt' => array( __( 'Short description', 'content-excel-importer' ), wp_kses_post( (string) preg_replace( '#<(script|style)\b[^>]*>.*?</\1>#is', '', wp_specialchars_decode( $get( 'post_excerpt' ), ENT_QUOTES ) ) ) ),
 				'post_status'  => array( __( 'Status', 'content-excel-importer' ), '' !== $col( 'post_status' ) ? sanitize_text_field( $get( 'post_status' ) ) : 'publish' ),
 				'post_date'    => array( __( 'Date', 'content-excel-importer' ), '' !== $get( 'post_date' ) ? gmdate( 'Y-m-d H:i:s', (int) strtotime( $get( 'post_date' ) ) ) : 'now' ),
 				'post_name'    => array( __( 'URL slug', 'content-excel-importer' ), '' !== $get( 'post_name' ) ? sanitize_title_with_dashes( $get( 'post_name' ) ) : '' ),
